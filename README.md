@@ -2,6 +2,28 @@
 
 A production-grade, compliance-focused FastAPI backend designed to parse medical device technical manuals into structured hierarchical trees, handle semantic version updates, manage version-pinned requirement selections, and surface dynamic stale-traceability tracking metrics across document revisions.
 
+## Quick Start for Reviewers
+
+If you want to run this project locally in a few minutes, follow these steps from the repository root:
+
+```powershell
+py -3.10 -m venv .venv
+.venv\Scripts\Activate.ps1
+pip install -r requirements.txt
+python -m uvicorn main:app --reload
+```
+
+Then open:
+
+- Swagger UI: http://127.0.0.1:8000/docs
+- ReDoc: http://127.0.0.1:8000/redoc
+
+If you are on Windows, you can also run the convenience script:
+
+```powershell
+./run.ps1
+```
+
 ## 1. Prerequisites & Installation
 
 Ensure you have Python 3.10+ installed.
@@ -155,6 +177,22 @@ curl -X POST "http://127.0.0.1:8000/admin/ingest" \
   -H "Content-Type: application/json" \
   -d '{"file_name":"ct200_manual.md","version_label":"v1"}'
 ```
+
+### Trigger the v1 → v2 re-ingestion flow
+
+The repository includes sample manuals for both versions. To demonstrate the version-change workflow explicitly, ingest the first version and then the second version:
+
+```bash
+curl -X POST "http://127.0.0.1:8000/admin/ingest" \
+  -H "Content-Type: application/json" \
+  -d '{"file_name":"ct200_manual.md","version_label":"v1"}'
+
+curl -X POST "http://127.0.0.1:8000/admin/ingest" \
+  -H "Content-Type: application/json" \
+  -d '{"file_name":"ct200_manual_v2.md","version_label":"v2"}'
+```
+
+This creates the version lineage needed for the re-ingestion and stale-traceability behavior to appear.
 
 ### Create a selection
 

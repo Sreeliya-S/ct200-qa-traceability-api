@@ -12,6 +12,15 @@ Incoming manual revisions are parsed into a new document version and then matche
 
 If the hash differs, the system creates a new version state for that node, computes a text diff using Python's `difflib`, and marks any downstream pinned test cases generated from the prior version as `STALE`. This preserves traceability continuity while making the evolution of technical requirements explicit. Known failure mode: if a requirement heading is renamed, for example from `Safety Features` to `Safety Protocols`, the structural path lookup breaks and the old requirement is effectively treated as deleted and replaced by a new section.
 
+### Tree-parsing decisions and irregular inputs
+
+The parser uses a stack-based markdown heading parser so each heading becomes a node and its parent is inferred from the current heading level. This keeps the tree structure deterministic even when sections are nested. When the input contains irregularities, the system handles them conservatively:
+
+- Missing or empty body text is preserved as an empty string and still produces a node so the tree does not collapse.
+- Non-heading content is ignored as body text for the nearest heading rather than breaking the parse.
+- Complex markdown tables or embedded HTML fragments are preserved as plain text rather than being fully parsed, which avoids crashes but reduces semantic precision.
+- If the document contains no markdown headings at all, a single root node is created so the app remains robust.
+
 ## 3. LLM Integration, Validation, & Idempotency
 
 The LLM pipeline uses a strict structured-output design built around a Pydantic schema. The core response contract is a `QATestSuite` that contains a `List[TestCase]`, with each `TestCase` requiring an `id`, `steps`, and `expected_result`, and the suite itself constrained to exactly 3–5 test cases. The implementation uses a provider-backed SDK path (Google GenAI or OpenAI-compatible structured output) so malformed responses are rejected at the schema boundary rather than silently accepted.
